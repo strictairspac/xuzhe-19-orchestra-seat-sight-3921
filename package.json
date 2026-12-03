@@ -7,7 +7,8 @@
     "dev": "vite",
     "check": "vue-tsc --noEmit",
     "build": "npm run check && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:relay": "esbuild tests/relay.test.ts --bundle --platform=node --format=esm --outfile=.tmp-relay-test.mjs && node .tmp-relay-test.mjs; status=$?; rm -f .tmp-relay-test.mjs; exit $status"
   },
   "dependencies": {
     "@fontsource/barlow": "5.2.8",

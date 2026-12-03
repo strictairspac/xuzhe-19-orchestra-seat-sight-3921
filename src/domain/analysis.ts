@@ -1,14 +1,44 @@
 import type { Finding, Item, Parameters, Result } from '../core/types'
 
-function point(item: Item) {
+export const cueDepth = 0.5
+
+export type Point = {
+  item: Item
+  x: number
+  depth: number
+  height: number
+  width: number
+}
+
+export function point(item: Item): Point {
   return {
     item, x: Number(item.values.x), depth: Number(item.values.depth),
     height: Number(item.values.height), width: Number(item.values.width),
   }
 }
 
+export type LineSource = { x: number; depth: number; height: number }
+export type StandCrossing = { stand: Point; gap: number }
+
+/** 三维视线在每个琴架深度插值，命中横向半宽即返回净空（cm，可为负表示被压）。 */
+export function lineCrossings(source: LineSource, target: LineSource, stands: Point[], minDepth: number): StandCrossing[] {
+  return stands.flatMap(stand => {
+    if (stand.depth <= minDepth || stand.depth >= target.depth) return []
+    const span = target.depth - minDepth
+    if (span <= 0) return []
+    const ratio = (stand.depth - minDepth) / span
+    const xAtStand = source.x + ratio * (target.x - source.x)
+    if (Math.abs(xAtStand - stand.x) > stand.width) return []
+    const gap = (source.height + ratio * (target.height - source.height) - stand.height) * 100
+    return [{ stand, gap }]
+  }).sort((a, b) => a.gap - b.gap)
+}
+
+export function sightAngle(source: LineSource, target: LineSource): number {
+  return Math.atan2(Math.abs(target.x - source.x), Math.max(.01, target.depth - source.depth)) * 180 / Math.PI
+}
+
 export function evaluate(items: Item[], parameters: Parameters): Result {
-  const cueDepth = 0.5
   const cueX = Number(parameters.cueX)
   const cueHeight = Number(parameters.cueHeight)
   const minClearance = Number(parameters.clearance)
@@ -16,15 +46,9 @@ export function evaluate(items: Item[], parameters: Parameters): Result {
   const stands = items.filter(item => item.values.kind === '琴架').map(point)
   const seats = items.filter(item => item.values.kind === '演员').map(point)
   const seen = seats.map(seat => {
-    const angle = Math.atan2(Math.abs(seat.x - cueX), Math.max(.01, seat.depth - cueDepth)) * 180 / Math.PI
-    const crossings = stands.flatMap(stand => {
-      if (stand.depth <= cueDepth || stand.depth >= seat.depth) return []
-      const ratio = (stand.depth - cueDepth) / (seat.depth - cueDepth)
-      const xAtStand = cueX + ratio * (seat.x - cueX)
-      if (Math.abs(xAtStand - stand.x) > stand.width) return []
-      const gap = (cueHeight + ratio * (seat.height - cueHeight) - stand.height) * 100
-      return [{ stand, gap }]
-    }).sort((a, b) => a.gap - b.gap)
+    const cue = { x: cueX, depth: cueDepth, height: cueHeight }
+    const angle = sightAngle(cue, seat)
+    const crossings = lineCrossings(cue, seat, stands, cueDepth)
     const nearest = crossings[0]
     const blocked = nearest && nearest.gap < minClearance
     const wrongAngle = angle > maxAngle || seat.depth <= cueDepth

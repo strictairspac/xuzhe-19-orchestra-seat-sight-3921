@@ -45,7 +45,8 @@ export function createWorkspace() {
       const error = validateFields(controls, parameters)
       if (error) return error
       try {
-        const run = createSnapshot(items, parameters, scenario)
+        const previous = current.runs[0]?.relay?.main.assignedEdges ?? []
+        const run = createSnapshot(items, parameters, scenario, previous)
         return commit({ ...current, runs: [run, ...current.runs] })
       } catch {
         return '演算未完成，请检查当前输入和参数。'

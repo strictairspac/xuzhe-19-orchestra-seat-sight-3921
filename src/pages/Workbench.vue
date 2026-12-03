@@ -4,6 +4,7 @@ import { meta } from '../core/workspace'
 import { controls, scenarios } from '../domain/controls'
 import { useWorkspace, workspace } from '../store'
 import FieldInput from '../components/FieldInput.vue'
+import RelayPanel from '../components/RelayPanel.vue'
 import ResultPanel from '../components/ResultPanel.vue'
 import ScenarioPicker from '../components/ScenarioPicker.vue'
 import SectionHead from '../components/SectionHead.vue'
@@ -49,5 +50,6 @@ function submit() {
       <ResultPanel v-if="run" :result="run.result" />
       <section v-else class="panel"><h2>等待演算</h2><p>{{ meta.method }}</p></section>
     </div>
+    <RelayPanel v-if="run" :run="run" />
   </main>
 </template>

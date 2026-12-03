@@ -11,6 +11,53 @@ export type Result = { headline: string; summary: string; metrics: Metric[]; fin
 export type Parameters = Record<string, InputValue>
 
 export type Role = 'operator' | 'reviewer' | 'reader'
-export type Snapshot = { id: string; at: string; scenario: string; parameters: Parameters; inputs: string[]; result: Result }
+export type RelayEdge = {
+  fromId: string
+  fromName: string
+  toId: string
+  toName: string
+  visible: boolean
+  angle: number
+  minGap: number | null
+  crossedStand: string[]
+  reason: string
+}
+export type RelayPassTarget = { id: string; name: string }
+export type RelayRoute = {
+  seatId: string
+  seatName: string
+  watchId: string
+  watchName: string
+  passTo: RelayPassTarget[]
+  direct: boolean
+  reused: boolean
+  note: string
+}
+export type RelayUncovered = { id: string; name: string; reason: string }
+export type RelayPlan = {
+  feasible: boolean
+  routes: RelayRoute[]
+  uncovered: RelayUncovered[]
+  reusedPairs: number
+  assignedEdges: { fromId: string; toId: string }[]
+}
+export type RelayBackup = {
+  absentId: string
+  absentName: string
+  feasible: boolean
+  routes: RelayRoute[]
+  uncovered: RelayUncovered[]
+  changedSeats: { id: string; name: string; fromWatch: string; toWatch: string }[]
+  keptDirectCount: number
+  note: string
+}
+export type RelayReport = {
+  directIds: string[]
+  blockedIds: string[]
+  edges: RelayEdge[]
+  main: RelayPlan
+  backups: RelayBackup[]
+}
+export type Snapshot = { id: string; at: string; scenario: string; parameters: Parameters; inputs: string[]; result: Result; relay?: RelayReport }
 export type Handoff = { runId: string; at: string; note: string }
 export type State = { items: Item[]; runs: Snapshot[]; handoffs: Handoff[]; role: Role }
